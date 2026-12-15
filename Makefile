@@ -16,6 +16,8 @@ help: ## Muestra los objetivos disponibles
 cluster: ## Crea el clúster desde k3d/cluster.yaml
 > k3d cluster create --config $(CONFIG)
 > kubectl wait --for=condition=Ready nodes --all --timeout=120s
+> until kubectl -n kube-system get deployment traefik >/dev/null 2>&1; do sleep 3; done
+> kubectl -n kube-system rollout status deployment/traefik --timeout=180s
 
 stop: ## Para el clúster sin borrarlo (libera memoria en WSL)
 > k3d cluster stop $(CLUSTER)

@@ -1,0 +1,41 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web-html
+  namespace: mini-nortelog
+  labels:
+    app: web
+    part-of: mini-nortelog
+data:
+  index.html: |
+    <!DOCTYPE html>
+    <html lang="es">
+    <head>
+      <meta charset="utf-8">
+      <title>NorteLog - Transporte y logística</title>
+      <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f8; color: #222; }
+        header { background: #0b3d5c; color: #fff; padding: 30px 40px; }
+        main { padding: 30px 40px; }
+        footer { padding: 20px 40px; font-size: 14px; color: #555; border-top: 1px solid #ccc; }
+      </style>
+    </head>
+    <body>
+      <header>
+        <h1>NorteLog</h1>
+        <p>Transporte y logística para empresas</p>
+      </header>
+      <main>
+        <h2>Nuestros servicios</h2>
+        <ul>
+          <li>Envíos nacionales en 24 y 48 horas</li>
+          <li>Almacenaje y preparación de pedidos</li>
+          <li>Seguimiento de envíos en tiempo real</li>
+        </ul>
+        <p>Consulta tus envíos en <a href="http://envios.nortelog.localhost:8080">envios.nortelog.localhost</a></p>
+      </main>
+      <footer>
+        Desplegado en Kubernetes (k3d) por Alejandro Cuevas Santiago - 15/12/2026
+      </footer>
+    </body>
+    </html>

@@ -1,0 +1,8 @@
+# Credenciales reales: se crean copiando .env.example
+.env
+
+# Kubeconfig: contiene credenciales de administrador del clúster
+kubeconfig
+*.kubeconfig
+kubeconfig*.yaml
+.kube/

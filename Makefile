@@ -9,9 +9,10 @@ CLUSTER   := mini-nortelog
 CONFIG    := k3d/cluster.yaml
 NAMESPACE := mini-nortelog
 SECRET    := postgres-credenciales
-IMAGES    := nginx:1.27.4-alpine traefik/whoami:v1.10.3 postgres:16.6-alpine
+IMAGES    := nginx:1.27.4-alpine traefik/whoami:v1.10.3 postgres:16.6-alpine adminer:4.8.1
+HOSTS     := web envios adminer
 
-.PHONY: help cluster secret deploy images stop start destroy
+.PHONY: help cluster secret deploy test images stop start destroy
 
 help: ## Muestra los objetivos disponibles
 > @grep -E '^[a-z-]+:.*## ' Makefile | awk 'BEGIN {FS = ":.*## "} {printf "  %-10s %s\n", $$1, $$2}'
@@ -31,6 +32,10 @@ deploy: ## Despliega todos los manifiestos y espera a que estén listos
 > kubectl apply -k k8s
 > kubectl -n $(NAMESPACE) wait --for=condition=Available deployment --all --timeout=180s
 
+test: ## Comprueba que las 3 URLs responden
+> @for h in $(HOSTS); do code=$$(curl -s -o /dev/null -w '%{http_code}' --fail --retry 10 --retry-delay 2 --retry-all-errors -H "Host: $$h.nortelog.localhost" http://localhost:8080); echo "http://$$h.nortelog.localhost:8080 -> $$code"; [ "$$code" = "200" ] || exit 1; done
+> @echo "Las 3 URLs responden correctamente"
+
 images: ## Descarga las imágenes y las importa al clúster
 > for img in $(IMAGES); do docker pull --platform linux/amd64 $$img; done
 > docker save --platform linux/amd64 -o /tmp/mini-nortelog-images.tar $(IMAGES)
@@ -45,4 +50,3 @@ start: ## Arranca el clúster parado
 
 destroy: ## Borra el clúster
 > k3d cluster delete $(CLUSTER)
-

@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  namespace: mini-nortelog
+  labels:
+    app: postgres
+    part-of: mini-nortelog
+spec:
+  replicas: 1
+  # Recreate: para el Pod viejo antes de arrancar el nuevo,
+  # porque el disco solo lo puede usar un Pod a la vez
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+        part-of: mini-nortelog
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16.6-alpine
+          ports:
+            - containerPort: 5432
+          # Usuario, contraseña y base de datos salen del Secret
+          envFrom:
+            - secretRef:
+                name: postgres-credenciales
+          env:
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          volumeMounts:
+            - name: datos
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: datos
+          persistentVolumeClaim:
+            claimName: postgres-datos

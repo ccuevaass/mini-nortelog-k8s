@@ -8,9 +8,10 @@
 CLUSTER   := mini-nortelog
 CONFIG    := k3d/cluster.yaml
 NAMESPACE := mini-nortelog
-IMAGES    := nginx:1.27.4-alpine traefik/whoami:v1.10.3
+SECRET    := postgres-credenciales
+IMAGES    := nginx:1.27.4-alpine traefik/whoami:v1.10.3 postgres:16.6-alpine
 
-.PHONY: help cluster deploy images stop start destroy
+.PHONY: help cluster secret deploy images stop start destroy
 
 help: ## Muestra los objetivos disponibles
 > @grep -E '^[a-z-]+:.*## ' Makefile | awk 'BEGIN {FS = ":.*## "} {printf "  %-10s %s\n", $$1, $$2}'
@@ -20,6 +21,11 @@ cluster: ## Crea el clúster desde k3d/cluster.yaml
 > kubectl wait --for=condition=Ready nodes --all --timeout=120s
 > until kubectl -n kube-system get deployment traefik >/dev/null 2>&1; do sleep 3; done
 > kubectl -n kube-system rollout status deployment/traefik --timeout=180s
+
+secret: ## Crea el Secret de PostgreSQL a partir del .env
+> @test -f .env || (echo "Falta el fichero .env: ejecuta cp .env.example .env" && exit 1)
+> kubectl apply -f k8s/namespace.yaml
+> kubectl -n $(NAMESPACE) create secret generic $(SECRET) --from-env-file=.env --dry-run=client -o yaml | kubectl label --local -f - -o yaml app=postgres part-of=mini-nortelog | kubectl apply -f -
 
 deploy: ## Despliega todos los manifiestos y espera a que estén listos
 > kubectl apply -k k8s
@@ -39,3 +45,4 @@ start: ## Arranca el clúster parado
 
 destroy: ## Borra el clúster
 > k3d cluster delete $(CLUSTER)
+

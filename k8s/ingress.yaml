@@ -1,0 +1,42 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: nortelog
+  namespace: mini-nortelog
+  labels:
+    app: nortelog-ingress
+    part-of: mini-nortelog
+spec:
+  # Traefik es el controlador de Ingress que ya trae K3s
+  ingressClassName: traefik
+  rules:
+    - host: web.nortelog.localhost
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  number: 80
+    - host: envios.nortelog.localhost
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: envios
+                port:
+                  number: 80
+    - host: adminer.nortelog.localhost
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: adminer
+                port:
+                  number: 8080

@@ -8,7 +8,7 @@
 CLUSTER   := mini-nortelog
 CONFIG    := k3d/cluster.yaml
 NAMESPACE := mini-nortelog
-IMAGES    := nginx:1.27.4-alpine
+IMAGES    := nginx:1.27.4-alpine traefik/whoami:v1.10.3
 
 .PHONY: help cluster deploy images stop start destroy
 

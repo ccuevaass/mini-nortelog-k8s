@@ -8,7 +8,7 @@
 CLUSTER   := mini-nortelog
 CONFIG    := k3d/cluster.yaml
 NAMESPACE := mini-nortelog
-IMAGES    := nginx:1.27.4-alpine
+IMAGES    := nginx:1.27.4-alpine traefik/whoami:v1.10.3
 
 .PHONY: help cluster deploy images stop start destroy
 
@@ -26,8 +26,10 @@ deploy: ## Despliega todos los manifiestos y espera a que estén listos
 > kubectl -n $(NAMESPACE) wait --for=condition=Available deployment --all --timeout=180s
 
 images: ## Descarga las imágenes y las importa al clúster
-> for img in $(IMAGES); do docker pull $$img; done
-> k3d image import $(IMAGES) -c $(CLUSTER)
+> for img in $(IMAGES); do docker pull --platform linux/amd64 $$img; done
+> docker save --platform linux/amd64 -o /tmp/mini-nortelog-images.tar $(IMAGES)
+> k3d image import /tmp/mini-nortelog-images.tar -c $(CLUSTER)
+> rm -f /tmp/mini-nortelog-images.tar
 
 stop: ## Para el clúster sin borrarlo (libera memoria en WSL)
 > k3d cluster stop $(CLUSTER)

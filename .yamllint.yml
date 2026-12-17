@@ -1,0 +1,11 @@
+# Reglas de yamllint para este repositorio
+extends: default
+rules:
+  # Algunas líneas (el HTML de la web, las URL) son largas
+  line-length:
+    max: 160
+  # No hace falta empezar cada fichero con ---
+  document-start: disable
+  # Permite la clave "on:" de GitHub Actions
+  truthy:
+    check-keys: false

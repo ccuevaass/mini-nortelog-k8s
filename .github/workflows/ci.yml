@@ -1,0 +1,72 @@
+# Pipeline de mini-nortelog-k8s
+# validar: revisa los YAML, los manifiestos y que no haya secretos
+# desplegar: crea un clúster k3d limpio y comprueba que todo funciona
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  validar:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: yamllint
+        run: |
+          pipx install yamllint==1.35.1
+          yamllint .
+
+      - name: kubeconform
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | sudo tar xz -C /usr/local/bin kubeconform
+          kubeconform -strict -summary -ignore-filename-pattern 'kustomization.yaml' k8s/
+
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  desplegar:
+    # Solo se ejecuta si validar pasa
+    needs: validar
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Instalar k3d
+        run: curl -s https://raw.githubusercontent.com/k3d-io/k3d/main/install.sh | TAG=v5.9.0 bash
+
+      - name: Instalar kubectl
+        run: |
+          curl -LO "https://dl.k8s.io/release/v1.35.5/bin/linux/amd64/kubectl"
+          sudo install -m 0755 kubectl /usr/local/bin/kubectl
+
+      - name: Crear el clúster
+        run: make cluster
+
+      - name: Crear el Secret desde .env.example
+        run: cp .env.example .env && make secret
+
+      - name: Desplegar
+        run: make deploy
+
+      - name: Comprobar los 3 servicios con curl
+        run: make test
+
+      - name: Ver el estado si algo falla
+        if: failure()
+        run: kubectl get all,ingress -n mini-nortelog
+
+      - name: Borrar el clúster
+        if: always()
+        run: make destroy
